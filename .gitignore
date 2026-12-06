@@ -1,0 +1,22 @@
+# Local build and the ship folder. The zip is a copy of publish/.
+# packages\brainflow.5.24.0.nupkg stays. nuget.org stops at 5.23.
+[Bb]in/
+[Oo]bj/
+publish/
+publish-build/
+
+# Editor
+.vs/
+*.user
+*.suo
+
+# Local Cursor notes. README.md is the public page.
+.cursor/dev-notes.md
+.cursor/rules/dev-notes.mdc
+
+# Written when the app runs. neurojack.json can hold a headset MAC.
+logs/
+config/
+*.log
+neurojack.json
+neurojack.json.tmp

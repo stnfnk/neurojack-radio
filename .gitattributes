@@ -1,0 +1,9 @@
+* text=auto
+
+*.dll binary
+*.exe binary
+*.pdb binary
+*.nupkg binary
+*.ico binary
+*.png binary
+*.jpg binary

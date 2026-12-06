@@ -1,0 +1,6 @@
+NeuroJack Radio
+
+This is a personal biofeedback toy, not a medical device.
+
+Install the .NET 10 Desktop Runtime once, then double-click NeuroJack Radio.exe.
+Disconnect to release the headset. Quit from the tray icon to terminate the app.

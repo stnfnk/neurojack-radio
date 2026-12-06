@@ -1,0 +1,88 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>NeuroJack Radio</AssemblyName>
+    <RootNamespace>NeuroJack.Radio</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>NeuroJack Radio</Product>
+    <Company>NeuroJack</Company>
+    <Authors>NeuroJack</Authors>
+    <Description>A personal biofeedback toy. It is not a medical device.</Description>
+    <ApplicationTitle>NeuroJack Radio 1.0</ApplicationTitle>
+    <ApplicationIcon>Assets\NeuroJack.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>portable</DebugType>
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- nuget.org stops at 5.23.0. packages/brainflow.5.24.0.nupkg is the official 5.24.0 C# binding plus the 5.24.0 Windows libraries. -->
+  <ItemGroup>
+    <PackageReference Include="brainflow" Version="5.24.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\NeuroJack.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Notice.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" Link="NeuroJack Radio.txt" />
+    <Content Include="ThirdParty\BrainFlow-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" Link="native\BrainFlow-LICENSE.txt" />
+    <Content Include="ThirdParty\SimpleBLE-LICENSE.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" Link="native\SimpleBLE-LICENSE.md" />
+  </ItemGroup>
+
+  <Target Name="CopyBrainFlowNative" AfterTargets="Build">
+    <PropertyGroup>
+      <_BrainFlowLib>$(NuGetPackageRoot)brainflow\5.24.0\lib</_BrainFlowLib>
+    </PropertyGroup>
+    <ItemGroup>
+      <_BrainFlowNative Include="$(_BrainFlowLib)\*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_BrainFlowNative)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="Exists('$(_BrainFlowLib)')" />
+  </Target>
+
+  <Target Name="ArrangePublishFolder" AfterTargets="Publish">
+    <PropertyGroup>
+      <_BrainFlowLib>$(NuGetPackageRoot)brainflow\5.24.0\lib</_BrainFlowLib>
+      <_NativeDir>$(PublishDir)native\</_NativeDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_BrainFlowNativePublish Include="$(_BrainFlowLib)\*.dll" />
+      <_NativeName Include="BoardController.dll;BrainFlowBluetooth.dll;DataHandler.dll;MuseLib.dll;SynchroniLib.dll;sensor.dll;simpleble-c.dll;MLModule.dll;Unicorn.dll;GanglionLib.dll;GanglionLib32.dll;eego-SDK.dll;eego-SDK32.dll;BrainBitLib.dll;BrainBitLib32.dll;gforce64.dll;gforce32.dll;gForceSDKWrapper.dll;gForceSDKWrapper32.dll;onnxruntime_x64.dll;onnxruntime_x86.dll;neurosdk-x64.dll;neurosdk-x86.dll" />
+      <_DropRoot Include="@(_NativeName -> '$(PublishDir)%(Identity)')" />
+      <_DropNative Include="@(_NativeName -> '$(_NativeDir)%(Identity)')" Exclude="$(_NativeDir)BoardController.dll;$(_NativeDir)BrainFlowBluetooth.dll;$(_NativeDir)DataHandler.dll;$(_NativeDir)MuseLib.dll;$(_NativeDir)SynchroniLib.dll;$(_NativeDir)sensor.dll;$(_NativeDir)simpleble-c.dll" />
+      <_DropNotice Include="$(PublishDir)BrainFlow-LICENSE.txt;$(PublishDir)SimpleBLE-LICENSE.md" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_BrainFlowNativePublish)" DestinationFolder="$(_NativeDir)" SkipUnchangedFiles="true" Condition="Exists('$(_BrainFlowLib)')" />
+    <Delete Files="@(_DropNative)" />
+    <Delete Files="@(_DropRoot)" />
+    <Delete Files="@(_DropNotice)" />
+    <ItemGroup>
+      <_ShipState Include="$(PublishDir)logs\**\*.*" />
+      <_ShipState Include="$(PublishDir)config\**\*.*" />
+    </ItemGroup>
+    <Delete Files="@(_ShipState)" />
+    <RemoveDir Directories="$(PublishDir)logs;$(PublishDir)config" />
+    <MakeDir Directories="$(PublishDir)symbols" Condition="Exists('$(PublishDir)NeuroJack Radio.pdb')" />
+    <Copy SourceFiles="$(PublishDir)NeuroJack Radio.pdb" DestinationFolder="$(PublishDir)symbols" Condition="Exists('$(PublishDir)NeuroJack Radio.pdb')" />
+    <Delete Files="$(PublishDir)NeuroJack Radio.pdb" Condition="Exists('$(PublishDir)NeuroJack Radio.pdb')" />
+    <!-- Compilers record a full obj path in each DLL. The zip keeps the file name only. -->
+    <Exec Command="powershell -NoProfile -File &quot;$(MSBuildProjectDirectory)\Build\RewritePdbPath.ps1&quot; -Dll &quot;$(PublishDir)NeuroJack Radio.dll&quot;" Condition="Exists('$(PublishDir)NeuroJack Radio.dll')" />
+    <Exec Command="powershell -NoProfile -File &quot;$(MSBuildProjectDirectory)\Build\RewritePdbPath.ps1&quot; -Dll &quot;$(PublishDir)brainflow.dll&quot; -Name brainflow.pdb" Condition="Exists('$(PublishDir)brainflow.dll')" />
+  </Target>
+
+</Project>
